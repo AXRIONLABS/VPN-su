@@ -1,0 +1,40 @@
+name: Auto Expire Config
+
+on:
+  schedule:
+    - cron: "0 0 * * *"  # каждый день в 00:00 UTC
+  workflow_dispatch:
+
+jobs:
+  expire:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Check expiry date
+        run: |
+          EXPIRY=$(cat expiry.txt)
+          TODAY=$(date -u +%Y-%m-%d)
+
+          echo "Expiry: $EXPIRY"
+          echo "Today: $TODAY"
+
+          if [[ "$TODAY" > "$EXPIRY" || "$TODAY" == "$EXPIRY" ]]; then
+            echo "EXPIRED → deleting config"
+
+            rm -f config.txt
+            rm -f sub.txt
+
+          else
+            echo "Not expired yet"
+          fi
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git add .
+          git commit -m "auto expire check" || exit 0
+          git push
